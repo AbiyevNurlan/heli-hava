@@ -1,5 +1,5 @@
-import { parseMetar, assess, densityAlt, fuel } from './wx.js';
-import { pick } from './noaa.js';
+import { parseMetar, assess, densityAlt, fuel } from './wx.js?v=3';
+import { pick } from './noaa.js?v=3';
 const NOAA = 'https://raw.githubusercontent.com/AbiyevNurlan/heli-hava/data/noaa.json';
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -24,16 +24,12 @@ async function refresh() {
   last = null; $('#verdict').className = 'card'; $('#verdict').textContent = 'Yüklənir…';
   $('#metar').textContent = ''; $('#taf').textContent = ''; $('#now').replaceChildren(); $('#hours').replaceChildren();
   const q = `latitude=${lat}&longitude=${lon}&wind_speed_unit=kn&timezone=auto&forecast_days=2&daily=sunrise,sunset&hourly=temperature_2m,dew_point_2m,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cape,pressure_msl,freezing_level_height&timeformat=unixtime`;
-  const [mirror, fc, noaa] = await Promise.all([
-    icao ? json(`https://metar.vatsim.net/${icao}`, true).catch(() => '') : '',
+  const [fc, noaa] = await Promise.all([
     json(`https://api.open-meteo.com/v1/forecast?${q}`).catch(() => null),
     icao ? json(`${NOAA}?t=${Date.now()}`).catch(() => null) : null,
   ]);
   if (id !== seq) return;
-  // Güzgü və NOAA nüsxəsindən ən təzəsi götürülür
-  const best = [[mirror, 'VATSIM güzgüsü'], [pick(noaa?.metar, icao), 'NOAA']]
-    .map(([text, source]) => ({ m: parseMetar(text), raw: text.trim(), source }))
-    .filter(c => c.m).sort((a, b) => b.m.time - a.m.time)[0];
+  const text = pick(noaa?.metar, icao), best = parseMetar(text) ? { m: parseMetar(text), raw: text, source: 'NOAA (aviationweather.gov)' } : null;
   last = { metar: best?.m ?? null, raw: best?.raw, source: best?.source, taf: pick(noaa?.taf, icao), fetched: noaa?.fetched, fc }; render();
 }
 
