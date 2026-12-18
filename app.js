@@ -15,7 +15,7 @@ const lim = load('heli-lim', { wind: '', gust: '', vis: 5000, ceiling: 1500 });
 let place = PLACES[0], seq = 0, last = null;
 $('#place').append(...PLACES.map((p, i) => el('option', { value: i, textContent: `${p[1]} — ${p[0]}` })));
 
-const json = async (url, text) => { const r = await fetch(url, { signal: AbortSignal.timeout(15000), cache: 'no-store' }); if (!r.ok) throw 0; return text ? r.text() : r.json(); };
+const json = async (url, text) => { const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, cache: 'no-store' }); if (!r.ok) throw 0; return text ? r.text() : r.json(); };
 const tile = (name, value) => el('p', {}, el('small', { textContent: name }), el('b', { textContent: value }));
 const show = (v, unit = '') => v === null || v === undefined ? '—' : v + unit;
 
@@ -46,7 +46,13 @@ function render() {
   const night = fc ? !fc.daily.sunrise.some((r, n) => now >= r && now <= fc.daily.sunset[n]) : false;
   const age = m ? Math.round((Date.now() - m.time) / 6e4) : null;
   const base = m ? { ...m, age } : { wind: h('wind_speed_10m'), gust: h('wind_gusts_10m'), vis: h('visibility'), temp: h('temperature_2m'), dew: h('dew_point_2m'), ceiling: null, cloudKnown: false };
-  const r = assess({ ...base, gust: Math.max(base.gust ?? 0, h('wind_gusts_10m') ?? 0) || null, rain: h('precipitation_probability'), cape: h('cape'), night }, lim);
+  const r = assess({ ...base, rain: h('precipitation_probability'), cape: h('cape'), night }, lim);
+  // Gələn 3 saatın model proqnozu ayrıca yoxlanır (indiki ölçmə ilə qarışdırılmır)
+  if (i >= 0) {
+    const next = k => Math.max(...fc.hourly[k].slice(i, i + 4).filter(v => v !== null));
+    if (lim.gust && next('wind_gusts_10m') > lim.gust) r.reasons.push({ level: 1, text: `Proqnoz: 3 saat ərzində şıdırğı ${Math.round(next('wind_gusts_10m'))} kt-a çata bilər` });
+    if (lim.wind && next('wind_speed_10m') > lim.wind) r.reasons.push({ level: 1, text: `Proqnoz: 3 saat ərzində külək ${Math.round(next('wind_speed_10m'))} kt-a çata bilər` });
+  }
   if (!m) r.reasons.unshift({ level: 1, text: 'Bu yer üçün METAR yoxdur: yalnız model proqnozu' });
   if (!fc) r.reasons.unshift({ level: 1, text: 'Proqnoz yüklənmədi' });
   const tafAge = fetched ? Math.round((now - fetched) / 60) : null;
@@ -60,8 +66,8 @@ function render() {
     el('ul', {}, ...r.reasons.map(x => el('li', { textContent: x.text }))));
 
   if (m) $('#metar').replaceChildren(el('code', { textContent: raw }), el('p', { className: 'note', textContent: 'Mənbə: ' + source }), el('div', { className: 'grid' },
-    tile('Yaş', age + ' dəq'), tile('Külək', `${m.dir ?? '—'}° ${show(m.wind, ' kt')}${m.gust ? ' G' + m.gust : ''}`), tile('Görünüş', show(m.vis, ' m')),
-    tile('Bulud tavanı', m.ceiling ? m.ceiling + ' ft' : m.cloudKnown ? 'yoxdur' : 'bilinmir'), tile('Temp / şeh', `${show(m.temp)} / ${show(m.dew)} °C`), tile('QNH', show(m.qnh, ' hPa'))));
+    tile('Ölçülüb', `${m.time.toISOString().slice(11, 16)} UTC · ${age} dəq əvvəl`), tile('Külək', `${m.dir ?? '—'}° ${show(m.wind, ' kt')}${m.gust ? ' G' + m.gust : ''}`), tile('Görünüş', m.vis >= 9999 ? '10 km və çox' : show(m.vis, ' m')),
+    tile('Bulud tavanı (yerdən)', m.ceiling ? m.ceiling + ' ft' : m.cloudKnown ? 'yoxdur' : 'bilinmir'), tile('Temperatur / şeh nöqtəsi', `${show(m.temp)} / ${show(m.dew)} °C`), tile('QNH', show(m.qnh, ' hPa'))));
   else $('#metar').textContent = 'METAR yoxdur. Rəsmi mənbədən yoxlayın.';
 
   if (!fc) return;

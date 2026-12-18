@@ -17,5 +17,5 @@ test('ildırım, dondurucu yağıntı və aşağı görünüş qırmızıdır', 
   assert.equal(r.level, 2); assert.ok(r.reasons.length >= 5);
 });
 test('məlumat yoxdursa yaşıl deyil', () => assert.ok(assess({ cloudKnown: false }, lim).level >= 1));
-test('köhnə METAR qırmızıdır', () => assert.equal(assess({ age: 90, vis: 9999, wind: 3, cloudKnown: true }, lim).level, 2));
+test('köhnə METAR sarıdır, yaşıl deyil', () => assert.equal(assess({ age: 90, vis: 9999, wind: 3, cloudKnown: true }, lim).level, 1));
 test('hesablamalar', () => { assert.equal(densityAlt(0, 1013.25, 15), 0); assert.equal(fuel(40, 120, false), 120); });

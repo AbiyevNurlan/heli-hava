@@ -31,7 +31,7 @@ export function densityAlt(elevFt, qnh, temp) {
 export function assess(x, lim) {
   const out = [], add = (level, text) => out.push({ level, text });
   const has = v => v !== null && v !== undefined && !Number.isNaN(v);
-  if (x.age > 60) add(2, `METAR köhnədir (${x.age} dəqiqə)`);
+  if (x.age > 70) add(1, `METAR ${x.age} dəqiqə əvvəl ölçülüb: yenisini rəsmi mənbədən yoxlayın`);
   if (x.storm) add(2, 'İldırım / topa-yağış buludu (CB) var');
   if (x.freezing) add(2, 'Dondurucu yağıntı: buzlaşma');
   if (!has(x.vis)) add(1, 'Görünüş məlumatı yoxdur');
