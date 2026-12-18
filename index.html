@@ -27,6 +27,7 @@
   </section>
   <section id="verdict" class="card" aria-live="polite">Yüklənir…</section>
   <section class="card"><h2>İndi: METAR (ölçülmüş)</h2><div id="metar"></div></section>
+  <section class="card"><h2>TAF (rəsmi aerodrom proqnozu, UTC)</h2><div id="taf"></div></section>
   <section class="card"><h2>Model proqnozu (ölçmə deyil)</h2><div class="grid" id="now"></div>
     <div class="scroll"><table><thead><tr><th>Saat</th><th>Külək / şıdırğı, kt</th><th>Görünüş, km</th><th>Bulud alçaq / orta / yüksək, %</th><th>Yağış, %</th><th>°C</th></tr></thead><tbody id="hours"></tbody></table></div>
   </section>
@@ -51,7 +52,7 @@
       <li>Azərbaycan AİP-i və milli qaydalar yuxarıdakılardan sərt ola bilər və üstündür.</li>
     </ul>
     <p><a href="https://aviationweather.gov/data/metar/?ids=UBBB,UBBG,UBBL,UBBQ,UBBN&taf=true" target="_blank" rel="noopener">Rəsmi METAR və TAF (NOAA)</a> · <a href="https://www.azans.az/" target="_blank" rel="noopener">AZANS (AİP, NOTAM)</a></p>
-    <p class="note">METAR: VATSIM güzgüsü. Proqnoz: Open-Meteo. "Olduğum yer" seçilsə, koordinatlar Open-Meteo-ya göndərilir.</p>
+    <p class="note">METAR və TAF: NOAA (aviationweather.gov), METAR üçün həm də VATSIM güzgüsü. Proqnoz: Open-Meteo. "Olduğum yer" seçilsə, koordinatlar Open-Meteo-ya göndərilir.</p>
   </section>
 </main>
 <script type="module" src="app.js"></script>

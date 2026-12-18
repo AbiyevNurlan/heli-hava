@@ -1,4 +1,6 @@
 import { parseMetar, assess, densityAlt, fuel } from './wx.js';
+import { pick } from './noaa.js';
+const NOAA = 'https://raw.githubusercontent.com/AbiyevNurlan/heli-hava/data/noaa.json';
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const load = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k)) }; } catch { return d; } };
@@ -20,19 +22,24 @@ const show = (v, unit = '') => v === null || v === undefined ? '—' : v + unit;
 async function refresh() {
   const id = ++seq, [icao, , lat, lon] = place;
   last = null; $('#verdict').className = 'card'; $('#verdict').textContent = 'Yüklənir…';
-  $('#metar').textContent = ''; $('#now').replaceChildren(); $('#hours').replaceChildren();
+  $('#metar').textContent = ''; $('#taf').textContent = ''; $('#now').replaceChildren(); $('#hours').replaceChildren();
   const q = `latitude=${lat}&longitude=${lon}&wind_speed_unit=kn&timezone=auto&forecast_days=2&daily=sunrise,sunset&hourly=temperature_2m,dew_point_2m,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cape,pressure_msl,freezing_level_height&timeformat=unixtime`;
-  const [raw, fc] = await Promise.all([
+  const [mirror, fc, noaa] = await Promise.all([
     icao ? json(`https://metar.vatsim.net/${icao}`, true).catch(() => '') : '',
     json(`https://api.open-meteo.com/v1/forecast?${q}`).catch(() => null),
+    icao ? json(`${NOAA}?t=${Date.now()}`).catch(() => null) : null,
   ]);
   if (id !== seq) return;
-  last = { metar: parseMetar(raw), raw: raw.trim(), fc }; render();
+  // Güzgü və NOAA nüsxəsindən ən təzəsi götürülür
+  const best = [[mirror, 'VATSIM güzgüsü'], [pick(noaa?.metar, icao), 'NOAA']]
+    .map(([text, source]) => ({ m: parseMetar(text), raw: text.trim(), source }))
+    .filter(c => c.m).sort((a, b) => b.m.time - a.m.time)[0];
+  last = { metar: best?.m ?? null, raw: best?.raw, source: best?.source, taf: pick(noaa?.taf, icao), fetched: noaa?.fetched, fc }; render();
 }
 
 function render() {
   if (!last) return;
-  const { metar: m, raw, fc } = last, now = Date.now() / 1000;
+  const { metar: m, raw, source, taf, fetched, fc } = last, now = Date.now() / 1000;
   let i = -1;
   if (fc) i = fc.hourly.time.findLastIndex(t => t <= now);
   const h = k => i < 0 ? null : fc.hourly[k][i];
@@ -42,12 +49,17 @@ function render() {
   const r = assess({ ...base, gust: Math.max(base.gust ?? 0, h('wind_gusts_10m') ?? 0) || null, rain: h('precipitation_probability'), cape: h('cape'), night }, lim);
   if (!m) r.reasons.unshift({ level: 1, text: 'Bu yer üçün METAR yoxdur: yalnız model proqnozu' });
   if (!fc) r.reasons.unshift({ level: 1, text: 'Proqnoz yüklənmədi' });
-  const level = Math.max(r.level, !m || !fc ? 1 : 0);
+  const tafAge = fetched ? Math.round((now - fetched) / 60) : null;
+  if (!taf) r.reasons.push({ level: 1, text: 'TAF yoxdur: rəsmi mənbədən yoxlayın' });
+  else if (tafAge > 180) r.reasons.push({ level: 1, text: 'TAF nüsxəsi köhnədir: rəsmi mənbədən yoxlayın' });
+  if (/(^|\s)[+-]?(VC)?(TS|FZ)|\d{3}CB\b/.test(taf)) r.reasons.push({ level: 1, text: 'TAF-da ildırım, CB və ya dondurucu hadisə proqnozlaşdırılır' });
+  $('#taf').replaceChildren(taf ? el('code', { textContent: taf }) : 'Bu yer üçün TAF yoxdur.', el('p', { className: 'note', textContent: tafAge === null ? '' : `NOAA-dan ${tafAge} dəqiqə əvvəl götürülüb.` }));
+  const level = Math.max(r.level, taf && tafAge <= 180 ? 0 : 1,r.level, !m || !fc ? 1 : 0);
   $('#verdict').className = 'card l' + level;
   $('#verdict').replaceChildren(el('h2', { textContent: ['Avtomatik hədd pozuntusu tapılmadı (bu, uçuş icazəsi deyil)', 'DİQQƏT: yoxlanmalı məqamlar var', 'UÇMAYIN: hədd pozulur və ya təhlükə var'][level] }),
     el('ul', {}, ...r.reasons.map(x => el('li', { textContent: x.text }))));
 
-  if (m) $('#metar').replaceChildren(el('code', { textContent: raw }), el('div', { className: 'grid' },
+  if (m) $('#metar').replaceChildren(el('code', { textContent: raw }), el('p', { className: 'note', textContent: 'Mənbə: ' + source }), el('div', { className: 'grid' },
     tile('Yaş', age + ' dəq'), tile('Külək', `${m.dir ?? '—'}° ${show(m.wind, ' kt')}${m.gust ? ' G' + m.gust : ''}`), tile('Görünüş', show(m.vis, ' m')),
     tile('Bulud tavanı', m.ceiling ? m.ceiling + ' ft' : m.cloudKnown ? 'yoxdur' : 'bilinmir'), tile('Temp / şeh', `${show(m.temp)} / ${show(m.dew)} °C`), tile('QNH', show(m.qnh, ' hPa'))));
   else $('#metar').textContent = 'METAR yoxdur. Rəsmi mənbədən yoxlayın.';
