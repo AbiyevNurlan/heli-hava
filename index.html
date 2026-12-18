@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heli Hava — uçuşdan əvvəl hava və yoxlama</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Heli Hava</h1>
+  <p class="warn">Köməkçi alətdir, uçuş icazəsi və rəsmi meteo brifinq deyil. Qərarı rəsmi METAR/TAF, NOTAM və dispetçer məlumatı ilə pilot verir.</p>
+</header>
+<main>
+  <section class="card">
+    <label>Yer<select id="place"></select></label>
+    <div class="row"><button id="here" class="ghost">Olduğum yer</button><button id="reload">Yenilə</button></div>
+    <details><summary>Mənim hədlərim</summary>
+      <p class="note">Küləyi vertolyotun uçuş təlimatından (RFM) yazın. Görünüş və tavan şəxsi həddinizdir, qanuni minimumdan aşağı qoymayın.</p>
+      <div class="grid" id="limits">
+        <label>Maks. külək, kt<input type="number" min="0" name="wind"></label>
+        <label>Maks. şıdırğı, kt<input type="number" min="0" name="gust"></label>
+        <label>Min. görünüş, m<input type="number" min="0" name="vis"></label>
+        <label>Min. bulud tavanı, ft<input type="number" min="0" name="ceiling"></label>
+      </div>
+    </details>
+  </section>
+  <section id="verdict" class="card" aria-live="polite">Yüklənir…</section>
+  <section class="card"><h2>İndi: METAR (ölçülmüş)</h2><div id="metar"></div></section>
+  <section class="card"><h2>Model proqnozu (ölçmə deyil)</h2><div class="grid" id="now"></div>
+    <div class="scroll"><table><thead><tr><th>Saat</th><th>Külək / şıdırğı, kt</th><th>Görünüş, km</th><th>Bulud alçaq / orta / yüksək, %</th><th>Yağış, %</th><th>°C</th></tr></thead><tbody id="hours"></tbody></table></div>
+  </section>
+  <section class="card"><h2>Yanacaq</h2>
+    <div class="grid" id="fuel">
+      <label>Yol, dəqiqə<input type="number" min="0" name="trip"></label>
+      <label>Sərf, litr/saat<input type="number" min="0" name="burn"></label>
+      <label>Əlavə ehtiyat, litr<input type="number" min="0" name="extra"></label>
+      <label class="check"><input type="checkbox" name="night"> Gecə uçuşu</label>
+    </div>
+    <p id="fuelout"></p>
+  </section>
+  <section class="card"><h2>Uçuşdan əvvəl yoxlama <small id="done"></small></h2>
+    <div id="check"></div><button id="clear" class="ghost">Yeni uçuş: təmizlə</button>
+  </section>
+  <section class="card"><h2>Qaydalar və rəsmi mənbələr</h2>
+    <ul>
+      <li><b>ICAO Annex 2</b> (uçuş qaydaları): 3050 m-dən aşağı ümumi VFR minimumu 5 km görünüş, buluddan 1500 m üfüqi və 300 m şaquli məsafə. G sinfi hava məkanında aşağı hündürlükdə güzəştlər ölkə qaydasına bağlıdır.</li>
+      <li><b>ICAO Annex 3</b>: aviasiya meteorologiyası (METAR, TAF).</li>
+      <li><b>ICAO Annex 6, III hissə</b>: vertolyot istismarı. Yanacaq ehtiyatı burada Avropa (EASA) qaydasına görə götürülüb: gündüz 20, gecə 30 dəqiqə.</li>
+      <li><b>ISO 2533</b>: standart atmosfer (sıxlıq hündürlüyü hesabı). Uçuş havasının hədlərini ISO müəyyən etmir.</li>
+      <li>Azərbaycan AİP-i və milli qaydalar yuxarıdakılardan sərt ola bilər və üstündür.</li>
+    </ul>
+    <p><a href="https://aviationweather.gov/data/metar/?ids=UBBB,UBBG,UBBL,UBBQ,UBBN&taf=true" target="_blank" rel="noopener">Rəsmi METAR və TAF (NOAA)</a> · <a href="https://www.azans.az/" target="_blank" rel="noopener">AZANS (AİP, NOTAM)</a></p>
+    <p class="note">METAR: VATSIM güzgüsü. Proqnoz: Open-Meteo. "Olduğum yer" seçilsə, koordinatlar Open-Meteo-ya göndərilir.</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
